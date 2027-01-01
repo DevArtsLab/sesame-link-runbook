@@ -32,7 +32,7 @@ function acpSessionConfig() {
   try {
     const acp = JSON.parse(fs.readFileSync(MODEL_POLICY, "utf8"))?.acp;
     const keys = ["model", "thought_level", "speed"];
-    if (typeof acp?.model !== "string") return [];
+    if (!acp || typeof acp !== "object") return [];
     return keys.filter((key) => typeof acp[key] === "string").map((key) => [key, acp[key]]);
   } catch {
     return [];
