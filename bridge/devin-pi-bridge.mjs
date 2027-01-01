@@ -442,7 +442,7 @@ const devin = {
         sessionId: this.sessionId,
         configId,
         value,
-      });
+      }).catch((error) => say(`policy ${configId} ignored:`, error.message));
     }
   },
 
