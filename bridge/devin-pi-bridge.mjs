@@ -26,6 +26,26 @@ const CREDENTIALS =
 const FRAME_BYTES = 1024 * 1024;
 const TOKEN = /^[a-zA-Z0-9_-]{1,100}$/;
 const THINKING = new Set(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
+const MODEL_POLICY =
+  process.env.DEVIN_MODEL_POLICY || path.join(HOME, ".config", "devin", "model-policy.json");
+function acpSessionConfig() {
+  try {
+    const acp = JSON.parse(fs.readFileSync(MODEL_POLICY, "utf8"))?.acp;
+    const keys = ["model", "thought_level", "speed"];
+    if (!acp || typeof acp !== "object") return [];
+    return keys.filter((key) => typeof acp[key] === "string").map((key) => [key, acp[key]]);
+  } catch {
+    return [];
+  }
+}
+function modelPolicyArgs() {
+  try {
+    const alias = JSON.parse(fs.readFileSync(MODEL_POLICY, "utf8"))?.alias;
+    return typeof alias === "string" ? ["--model", alias] : [];
+  } catch {
+    return [];
+  }
+}
 const MUTATIONS = new Set([
   "submit",
   "abort",
@@ -349,7 +369,7 @@ const devin = {
 
   async spawn() {
     say("starting devin acp");
-    this.child = spawn(DEVIN, ["acp"], {
+    this.child = spawn(DEVIN, ["acp", ...modelPolicyArgs()], {
       stdio: ["pipe", "pipe", "pipe"],
       env: { ...process.env },
     });
@@ -410,9 +430,20 @@ const devin = {
       this.sessionId = created.sessionId;
       say("acp session", this.sessionId);
     }
+    await this.enforceSessionConfig();
     session.devinSessionId = this.sessionId;
     session.saveMeta();
     emit({ type: "session", state: state() });
+  },
+
+  async enforceSessionConfig() {
+    for (const [configId, value] of acpSessionConfig()) {
+      await this.call("session/set_config_option", {
+        sessionId: this.sessionId,
+        configId,
+        value,
+      }).catch((error) => say(`policy ${configId} ignored:`, error.message));
+    }
   },
 
   onData(d) {

@@ -29,9 +29,14 @@ session on link.sesame.com misbehaves.
 - `devin acp` boots all configured MCP servers at spawn; first submit is slow.
 - Permission prompts are auto-answered by `BRIDGE_PERMISSION_PICK` (default
   `allow_once`); `DEVIN_BIN`, `DEVIN_CREDENTIALS`, `NODE_BIN`,
-  `BRIDGE_SCRIPT` env vars override defaults. A Pi session is shell access on
-  the host; there is no sandbox — real isolation means a container or
-  separate OS user.
+  `BRIDGE_SCRIPT`, `DEVIN_MODEL_POLICY` env vars override defaults. A Pi
+  session is shell access on the host; there is no sandbox — real isolation
+  means a container or separate OS user.
+- Model policy lives in `~/.config/devin/model-policy.json`
+  (`DEVIN_MODEL_POLICY` override): `{ "alias": <devin acp --model arg>,
+  "acp": { "model", "thought_level", "speed" } }`. The bridge passes `alias`
+  at spawn and applies each string-valued `acp` key via
+  `session/set_config_option`, tolerating per-option rejections.
 - The daemon writes per-session files in the adapter dir: `extension.ts`,
   `adapter.mjs` (its own Pi adapter, unused by us), `mcp.json`,
   `remote-guidance.txt`, `mcp-capability`. The bridge consumes mcp.json and
